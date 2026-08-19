@@ -50,6 +50,38 @@ app.post('/auth/login', async (req, res, next) => {
   }
 });
 
+function extractToken(req) {
+  const header = req.headers.authorization;
+
+  if (!header || typeof header !== 'string') {
+    return null;
+  }
+
+  const parts = header.split(' ');
+
+  if (parts.length !== 2 || parts[0] !== 'Bearer' || !parts[1]) {
+    return null;
+  }
+
+  return parts[1];
+}
+
+app.get('/public/info', (req, res) => {
+  res.status(200).json({ message: 'Welcome stranger! This info is public.' });
+});
+
+// Checks a token is present — not yet verified against Supabase.
+// Stage 3 replaces this body with real verification.
+app.get('/protected/profile', (req, res) => {
+  const token = extractToken(req);
+
+  if (!token) {
+    return res.status(401).json({ error: 'Access token required' });
+  }
+
+  res.status(501).json({ error: 'Token verification not implemented yet' });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running and connected to Supabase (port ${PORT})`);
 });
