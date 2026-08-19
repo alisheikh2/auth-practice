@@ -70,18 +70,35 @@ app.get('/public/info', (req, res) => {
   res.status(200).json({ message: 'Welcome stranger! This info is public.' });
 });
 
-// Checks a token is present — not yet verified against Supabase.
-// Stage 3 replaces this body with real verification.
-app.get('/protected/profile', (req, res) => {
-  const token = extractToken(req);
+// Verifies the token against Supabase (a real network call), and returns
+// the user's safe metadata if it's valid.
+app.get('/protected/profile', async (req, res, next) => {
+  try {
+    const token = extractToken(req);
 
-  if (!token) {
-    return res.status(401).json({ error: 'Access token required' });
+    if (!token) {
+      return res.status(401).json({ error: 'Access token required' });
+    }
+
+    const { data, error } = await supabase.auth.getUser(token);
+
+    if (error || !data?.user) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+
+    const { id, email, created_at } = data.user;
+    res.status(200).json({ id, email, created_at });
+  } catch (err) {
+    next(err);
   }
-
-  res.status(501).json({ error: 'Token verification not implemented yet' });
 });
 
 app.listen(PORT, () => {
   console.log(`Server running and connected to Supabase (port ${PORT})`);
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
 });
